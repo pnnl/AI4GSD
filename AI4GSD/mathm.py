@@ -398,8 +398,8 @@ def stats(x, y):
     rmspe = np.sqrt(np.mean(pe**2))                                            # RMS of percent errors
     nrmse = rmse / np.mean(x) * 100
     
-    return {"r2": r2, "nse": nse, 'me': me, 'mae': mae, 'rmse': rmse, \
-            "mpe": mpe, "mape": mape, 'rmse': rmse,'nrmse':nrmse,'rmspe':rmspe}
+    return {"r2": r2, "nse": nse, 'me': me, 'mae': mae, 'rmse': rmse, 
+            "mpe": mpe, "mape": mape, 'nrmse':nrmse,'rmspe':rmspe}
 
 #%% Compute distance (meters) between two GPS coordinates (input in degress).
 def gpsdist(lat1, lon1, lat2, lon2):

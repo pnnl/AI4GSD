@@ -210,14 +210,14 @@ def readEXIFPhoto(img_path: str, zmax=-9999) -> dict:
                     model = exif_data[model_key]
                 info['Make'] = make
                 info['Model'] = model
-
-                # Date/time
-                if datetime_key in exif_data:
-                    dt_str = exif_data[datetime_key]
+                
+                # Date/time. Prefer DateTimeOriginal (36867).
+                dt_str = exif_data.get(36867) or exif_data.get(datetime_key)
+                if dt_str:
                     try:
-                        dt_str = dt_str.replace(':', ' ', 2)  
+                        dt_str = dt_str.replace(':', ' ', 2)
                         dt_parts = dt_str.split()
-                        date_part = dt_parts[0:3]                              # Y M D
+                        date_part = dt_parts[0:3]  # Y M D
                         time_part = dt_parts[3] if len(dt_parts) > 3 else "00:00:00"
                         hours, minutes, seconds = time_part.split(':')
                         dt_object = datetime(
@@ -229,7 +229,7 @@ def readEXIFPhoto(img_path: str, zmax=-9999) -> dict:
                             int(seconds)
                         )
                         info['DateTime'] = dt_object
-                    except:
+                    except (AttributeError, IndexError, TypeError, ValueError):
                         info['DateTime'] = None
                 else:
                     info['DateTime'] = None
@@ -259,10 +259,12 @@ def readEXIFPhoto(img_path: str, zmax=-9999) -> dict:
                     gps_lat = gps_info.get('GPSLatitude',[0,0,0])
                     lon_deg = dms2degree(gps_lon[0], gps_lon[1], gps_lon[2])
                     lat_deg = dms2degree(gps_lat[0], gps_lat[1], gps_lat[2])   
-                    lat_ref = gps_info.get('GPSLatitudeRef',0)
-                    lon_ref = gps_info.get('GPSLongitudeRef',0)
+                    lat_ref = gps_info.get('GPSLatitudeRef',zmax)
+                    lon_ref = gps_info.get('GPSLongitudeRef',zmax)
                     if lon_ref == 'W': lon_deg = -lon_deg
                     if lat_ref == 'S': lat_deg = -lat_deg
+                    lon_deg = zmax if lon_deg == 0 or math.isnan(lon_deg) else lon_deg
+                    lat_deg = zmax if lat_deg == 0 or math.isnan(lat_deg) else lat_deg
                     gps_info['GPSLongitude'] = lon_deg
                     gps_info['GPSLatitude'] = lat_deg
                     
@@ -270,11 +272,11 @@ def readEXIFPhoto(img_path: str, zmax=-9999) -> dict:
                     keys = ['GPSLatitude', 'GPSLongitude', 
                             'GPSAltitudeRef', 'GPSAltitude']
                     for key in keys:
-                        v = gps_info.get(key, 0)
+                        v = gps_info.get(key, zmax)
                         if isinstance(v,(float,int)):
-                            if math.isnan(v): v = 0
+                            if math.isnan(v): v = zmax
                         else:
-                            v = 0
+                            v = zmax
                         gps_info[key] = int(v) if key == 'GPSAltitudeRef' else v
                         
                     info['GPSInfo'] = gps_info

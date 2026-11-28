@@ -25,6 +25,7 @@ import os, copy, time, platform, glob, fnmatch, cv2, piexif, shutil, requests,\
 from datetime import datetime, timedelta
 import pandas as pd
 import numpy as np
+from shutil import copy2
 from natsort import natsorted, index_natsorted
 from pathlib import Path
 from PIL import Image, ImageOps
@@ -37,6 +38,7 @@ from .mathm import getFiles, datevec, interp1, etime, center2corners, \
     ismembertol, getFolders, isfile, gpsdist, corners2center, ecdfm
 from .converters import yolo2mask, yolo2txt, yolo2json, yolo2result
 from .io import readEXIF, readFC, readSRT, getExif
+os.environ["YOLO_VERBOSE"] = "false"
 
 #%% Default parameters used for Photo2GSD defined in GSD.py file.
 class parameters:
@@ -421,6 +423,10 @@ def local(PP):
             ai_model = 'capai.50.7.15.1280.yolo11m.20250518.pt'                # Cap72.50.7.15.20
         elif model_name.lower() == 'yolo11m.1280.20250825':
             ai_model = 'capai.80.11.26.1280.yolo11m.20250825.pt'               # Cap117.80.11.26
+        elif model_name.lower() == 'yolo11m.1280.20261122':
+            ai_model = 'capai.104.18.33.1280.yolo11m.20261122.pt'              # Cap155.104.18.33
+        elif model_name.lower() == 'yolo26m.1280.20261122':
+            ai_model = 'capai.104.18.33.1280.yolo26m.20261122.pt'              # Cap155.104.18.33
         else:
             raise 'Invalid model name'
     elif object_name.lower() == 'anthro':
@@ -430,6 +436,10 @@ def local(PP):
             ai_model = 'anthroai.179.26.51.1280.yolo11m.20250906.pt'           # YOLO default segmentation model.
         elif model_name.lower() == 'yolo11m.640.20250906':
             ai_model = 'anthroai.179.26.51.640.yolo11m.20250906.pt'           # YOLO default segmentation model.
+        elif model_name.lower() == 'yolo11m.640.20261124':
+            ai_model = 'anthroai.192.3.156.640.yolo11m.20261124.pt'           # YOLO default segmentation model.
+        elif model_name.lower() == 'yolo26m.640.20261124':
+            ai_model = 'anthroai.192.31.56.640.yolo26m.20261124.pt'           # YOLO default segmentation model.
         else:
             raise 'Invalid model name'
     else:
@@ -520,7 +530,9 @@ def metadataLevel1(PP):
                   'YOLO11m.1280.20250319','YOLO11m.1280.20250320',
                   'YOLO11x.1280.20250320','YOLO11m.1280.20250321',
                   'YOLO11m.1280.20250322','YOLO11m.1280.20250518',
-                  'YOLO11m.1280.20250825']
+                  'YOLO11m.1280.20250825','YOLO11m.1280.20261122',
+                  'YOLO11m.1280.20261122','YOLO11m.640.20261124',
+                  'YOLO26m.640.20261124']
     
     # Raise error if folder does not exist.
     if not os.path.exists(DirectoryL1):
@@ -688,10 +700,10 @@ def metadataLevel1(PP):
                 lat_deg, lon_deg, alt, alt_ref = zmax, zmax, zmax, zmax
                 if exif_info['GPSInfo'] is not None:
                     gps_info = exif_info['GPSInfo']
-                    lat_deg = gps_info['GPSLatitude']
-                    lon_deg = gps_info['GPSLongitude']
-                    alt = gps_info['GPSAltitude']
-                    alt_ref = gps_info['GPSAltitudeRef'] 
+                    lat_deg = gps_info.get('GPSLatitude', zmax)
+                    lon_deg = gps_info.get('GPSLongitude', zmax)
+                    alt = gps_info.get('GPSAltitude', zmax)
+                    alt_ref = gps_info.get('GPSAltitudeRef',zmax) 
                 dtm = exif_info['DateTime']                                    # a datetime obj or None
                 if dtm is None: dtm = refdate
                 dtm_str = dtm.strftime("%Y-%m-%d %H:%M")
@@ -944,10 +956,10 @@ def metadataLevel1(PP):
                     lat_deg, lon_deg, alt, alt_ref = zmax, zmax, zmax, zmax
                     if exif_info['GPSInfo'] is not None:
                         gps_info = exif_info['GPSInfo']
-                        lat_deg = gps_info.get('GPSLatitude', 0)
-                        lon_deg = gps_info.get('GPSLongitude', 0)
-                        alt = gps_info.get('GPSAltitude', 0)
-                        alt_ref = gps_info.get('GPSAltitudeRef',0)
+                        lat_deg = gps_info.get('GPSLatitude', zmax)
+                        lon_deg = gps_info.get('GPSLongitude', zmax)
+                        alt = gps_info.get('GPSAltitude', zmax)
+                        alt_ref = gps_info.get('GPSAltitudeRef',zmax)
                     dtm = exif_info['DateTime']                                # a datetime obj or None
                     if dtm is None: dtm = refdate
                     tt[j,:] = datevec(dtm)         
@@ -976,10 +988,10 @@ def metadataLevel1(PP):
                                 lat_deg, lon_deg, alt, alt_ref = [zmax]*4
                                 if exif_info['GPSInfo'] is not None:
                                     gps_info = exif_info['GPSInfo']
-                                    lat_deg = gps_info.get('GPSLatitude', 0)
-                                    lon_deg = gps_info.get('GPSLongitude', 0)
-                                    alt = gps_info.get('GPSAltitude', 0)
-                                    alt_ref = gps_info.get('GPSAltitudeRef',0)
+                                    lat_deg = gps_info.get('GPSLatitude', zmax)
+                                    lon_deg = gps_info.get('GPSLongitude', zmax)
+                                    alt = gps_info.get('GPSAltitude', zmax)
+                                    alt_ref = gps_info.get('GPSAltitudeRef',zmax)
                                 dtm = exif_info['DateTime']                    # a datetime obj or None
                                 if dtm is None: dtm = refdate
                                 tt[j,:] = datevec(dtm)         
@@ -1002,10 +1014,10 @@ def metadataLevel1(PP):
                                     lat_deg, lon_deg, alt, alt_ref = [zmax]*4
                                     if exif_info['GPSInfo'] is not None:
                                         gps_info = exif_info['GPSInfo']
-                                        lat_deg = gps_info.get('GPSLatitude', 0)
-                                        lon_deg = gps_info.get('GPSLongitude', 0)
-                                        alt = gps_info.get('GPSAltitude', 0)
-                                        alt_ref = gps_info.get('GPSAltitudeRef',0)
+                                        lat_deg = gps_info.get('GPSLatitude', zmax)
+                                        lon_deg = gps_info.get('GPSLongitude', zmax)
+                                        alt = gps_info.get('GPSAltitude', zmax)
+                                        alt_ref = gps_info.get('GPSAltitudeRef',zmax)
                                     dtm = exif_info['DateTime']                # a datetime obj or None
                                     if dtm is None: dtm = refdate
                                     tt[j,:] = datevec(dtm)         
@@ -3288,10 +3300,17 @@ def gsdSummaryLevel1(DirectoryL1,subfoldernames=['segments_manual','segments_ig2
         gsd_summary_name = folderbasename + '_' + 'summary.csv'
         gsd_summary_path = os.path.join(segfolder, gsd_summary_name)
         
-        segflag = 'mask' if subfoldername == 'segments_manual' else model_id + '_' + 'pred'
-        if subfoldername == 'segments_ig2': gsdkey = model_id + '_' + gsdkey
-        mid = model_id if subfoldername == 'segments_ig2' else 'manual'
-
+        if subfoldername.lower() == 'segments_manual':
+            gsdkey, mid, segflag =  'gsd', 'manual', 'mask'
+        elif subfoldername.lower() == 'segments_ig2':
+            gsdkey = model_id + '_' + 'gsd'
+            mid = model_id
+            segflag = model_id + '_combined_' + 'pred'
+        elif subfoldername.lower() == 'segments_sam3':
+            gsdkey = model_id + '_' + 'gsd'
+            mid = model_id
+            segflag = model_id + '_' + 'pred'
+            
         # Loading and compute data.
         dx = pd.DataFrame()
         if not os.path.isdir(segfolder):
@@ -3413,4 +3432,237 @@ def gsdSummaryLevel2(DirectoryL2,subfoldernames=['segments_manual','segments_ig2
 
     return dxs, gsd_dfs
 
+#%% SAM3 grain-size summaries.
+def gsdSummarySAMLevel1(DirectoryL1, pct=None, overwrite=False,
+                         measurement_suffix='_large_to_small_rock_measurements.csv',
+                         szmin=12, szmax=None, model_id='SAM3'):
+    """Summarize SAM3 rock measurement CSV files in one Level-1 folder."""
+    
+    pct = [0.10, 0.50, 0.60, 0.84] if pct is None else list(pct)
+    pct_int = [int(round(value * 100)) for value in pct]
+    folderbasename = os.path.basename(os.path.normpath(DirectoryL1))
+
+    outgsdname = 'Statistics_V3_' + folderbasename + '_' + model_id + '.csv'
+    outallgsdname = 'Sizes_V3_' + folderbasename + '_' + model_id + '.csv'
+    outgsdpath = os.path.join(DirectoryL1, outgsdname)
+    outallgsdpath = os.path.join(DirectoryL1, outallgsdname)
+    summary_path = os.path.join(DirectoryL1, folderbasename + '_SAM3_summary.csv')
+
+    if os.path.isfile(summary_path) and not overwrite:
+        print(f"Summary GSD file {summary_path} already exists, skipping...")
+        dxs = pd.read_csv(summary_path)
+        gsd_dfs = pd.read_csv(outallgsdpath) if os.path.isfile(outallgsdpath) else pd.DataFrame()
+        return dxs, gsd_dfs
+
+    measurement_files = natsorted([
+        os.path.join(DirectoryL1, name)
+        for name in os.listdir(DirectoryL1)
+        if name.endswith(measurement_suffix)
+        and os.path.isfile(os.path.join(DirectoryL1, name))
+    ])
+
+    cnames_m = []
+    for weight_method in ('count', 'area'):
+        for size_method in ('r', 'x', 'y'):
+            for val in pct_int:
+                cnames_m.append(f'D{val}_{size_method}_{weight_method}_pixel')
+
+    dxs = pd.DataFrame()
+    gsd_dfs = pd.DataFrame()
+    print(65 * '=')
+    print(f"Processing SAM3 measurements for {folderbasename}: {len(measurement_files)} images")
+
+    for i, measurement_path in enumerate(measurement_files, start=1):
+        measurement_name = os.path.basename(measurement_path)
+        image_name = measurement_name[:-len(measurement_suffix)]
+        print(f'{i}/{len(measurement_files)}: {image_name}')
+
+        measurements = pd.read_csv(measurement_path)
+        required = {'bbox_width_px', 'bbox_height_px'}
+        missing = required.difference(measurements.columns)
+        if missing:
+            raise ValueError(f'{measurement_path} is missing columns: {sorted(missing)}')
+
+        width = pd.to_numeric(measurements['bbox_width_px'], errors='coerce').to_numpy(dtype=float)
+        height = pd.to_numeric(measurements['bbox_height_px'], errors='coerce').to_numpy(dtype=float)
+        valid = np.isfinite(width) & np.isfinite(height) & (width > 0) & (height > 0)
+        radius = np.sqrt(width**2 + height**2)
+        valid &= np.isfinite(radius) & (radius > 0)
+
+        width = width[valid]
+        height = height[valid]
+        radius = radius[valid]
+        area_box = width * height
+
+        if 'mask_area_px' in measurements:
+            mask_area = pd.to_numeric(measurements['mask_area_px'], errors='coerce').to_numpy(dtype=float)
+            mask_area = mask_area[valid]
+        else:
+            mask_area = np.full(len(width), np.nan, dtype=float)
+
+        filter_size = np.minimum(width, height)
+        valid_filter = filter_size >= float(szmin)
+        if szmax is not None:
+            valid_filter = valid_filter & (filter_size <= float(szmax))
+        width = width[valid_filter]
+        height = height[valid_filter]
+        radius = radius[valid_filter]
+        area_box = area_box[valid_filter]
+        mask_area = mask_area[valid_filter]
+
+        grain_count = len(radius)
+        if grain_count:
+            cumulative, grain_sizes, _ = ecdfm(radius)
+            cumulative_width, grain_width, _ = ecdfm(width)
+            cumulative_height, grain_height, _ = ecdfm(height)
+
+            cumulative_area_r, grain_area_r, _ = ecdfm(
+                np.column_stack((radius, area_box)), 'byarea')
+            cumulative_area_w, grain_area_w, _ = ecdfm(
+                np.column_stack((width, area_box)), 'byarea')
+            cumulative_area_h, grain_area_h, _ = ecdfm(
+                np.column_stack((height, area_box)), 'byarea')
+
+            dx_values = np.hstack((
+                np.interp(pct, cumulative, grain_sizes),
+                np.interp(pct, cumulative_width, grain_width),
+                np.interp(pct, cumulative_height, grain_height),
+                np.interp(pct, cumulative_area_r, grain_area_r),
+                np.interp(pct, cumulative_area_w, grain_area_w),
+                np.interp(pct, cumulative_area_h, grain_area_h),
+            ))
+        else:
+            dx_values = np.full(len(cnames_m), np.nan)
+
+        dx_row = pd.DataFrame([{
+            'Name': image_name,
+            'Folder': folderbasename,
+            'Subfolder': 'segments_sam3',
+            'Model_ID': model_id,
+            'Mask': image_name + '_SAM3_pred',
+            'Grain_number': grain_count,
+            'Area_px2': float(np.nansum(area_box)) if grain_count else 0.0,
+            'Area_box_px2': float(np.nansum(area_box)) if grain_count else 0.0,
+            'MaskArea_px2': float(np.nansum(mask_area)) if grain_count else 0.0,
+            **dict(zip(cnames_m, dx_values)),
+        }], columns=['Name', 'Folder', 'Subfolder', 'Model_ID', 'Mask',
+                    'Grain_number', 'Area_px2', 'Area_box_px2',
+                    'MaskArea_px2'] + cnames_m)
+        dxs = pd.concat([dxs, dx_row], ignore_index=True)
+
+        all_rows = pd.DataFrame({
+            'Name': image_name,
+            'Folder': folderbasename,
+            'Subfolder': 'segments_sam3',
+            'Model_ID': model_id,
+            'rock_size_px': radius,
+            'bbox_width_px': width,
+            'bbox_height_px': height,
+            'mask_area_px': mask_area,
+            'bbox_area_px': area_box,
+        })
+        gsd_dfs = pd.concat([gsd_dfs, all_rows], ignore_index=True)
+
+    dxs.to_csv(summary_path, index=False)
+    dxs.to_csv(outgsdpath, index=False)
+    gsd_dfs.to_csv(outallgsdpath, index=False)
+    print()
+    return dxs, gsd_dfs
+
 #%%
+def gsdSummarySAMLevel2(DirectoryL2, pct=None, overwrite=False, excludes='',
+                         measurement_suffix='_large_to_small_rock_measurements.csv',
+                         szmin=12.0, szmax=None):
+    """Summarize SAM3 measurements across all Level-1 folders."""
+    model_id = 'SAM3'
+    folderbasename = os.path.basename(os.path.normpath(DirectoryL2))
+    outgsdname = 'Statistics_V3_' + folderbasename + '_' + model_id + '.csv'
+    outallgsdname = 'Sizes_V3_' + folderbasename + '_' + model_id + '.csv'
+    outgsdpath = os.path.join(DirectoryL2, outgsdname)
+    outallgsdpath = os.path.join(DirectoryL2, outallgsdname)
+
+    dxs = pd.DataFrame()
+    gsd_dfs = pd.DataFrame()
+    for folder in os.listdir(DirectoryL2):
+        if excludes and folder in excludes:
+            continue
+        DirectoryL1 = os.path.join(DirectoryL2, folder)
+        if not os.path.isdir(DirectoryL1):
+            continue
+        if not any(name.endswith(measurement_suffix)
+                   for name in os.listdir(DirectoryL1)):
+            continue
+        dx, gsd_df = gsdSummarySAMLevel1(
+            DirectoryL1, pct=pct, overwrite=overwrite,
+            measurement_suffix=measurement_suffix,
+            szmin=szmin, szmax=szmax)
+        dxs = pd.concat([dxs, dx], ignore_index=True)
+        gsd_dfs = pd.concat([gsd_dfs, gsd_df], ignore_index=True)
+
+    dxs.to_csv(outgsdpath, index=False)
+    gsd_dfs.to_csv(outallgsdpath, index=False)
+    return dxs, gsd_dfs
+
+#%% Converting SAM3 folder structure to IG folder structure to reuse IG code.
+def SAM2IGLevel1(source_dir,output_dir,model_id='SAM3',overwrite=True,
+                 seg_savefolder='segments_SAM3',npy_key='large_to_small_rock_instances.npy',
+                 pext=['.jpg','.jpeg','.png','.tiff','.tif'],skips=['large_to_small']):
+    
+    print('Processing folder: ', source_dir)
+    source_dir = Path(source_dir)
+    output_dir = Path(output_dir)
+    seg_savedir = Path(output_dir) / seg_savefolder
+        
+    # Check if source and output folders exist
+    if not source_dir.exists():
+        raise FileNotFoundError(f"Source folder '{source_dir}' does not exist.")
+
+    # Make sure mkdir seg_savedir works even if outputdir does not exist
+    if not seg_savedir.exists(): seg_savedir.mkdir(parents=True,exist_ok=True)
+
+    # GEt list of .npy files in the sourcedir using pathlib, sort file name with natsort
+    images = {p.stem: p for p in source_dir.iterdir()
+              if p.is_file() and p.suffix.lower() in pext
+              and not any(skip.lower() in p.name.lower() for skip in skips)}
+    images = natsorted(images.values())
+    
+    for img in images:
+        print('Image:', img.name)
+        img_name = img.name
+        img_stem = img.stem
+        npy_file = source_dir / f"{img_stem}_{npy_key}"
+        out_img_file = output_dir / img_name
+        out_mask_file = seg_savedir / f"{img_stem}_{model_id}_pred.tif"
+        
+        # Copy raw images from source diectory to output directory
+        if not out_img_file.exists() or overwrite: copy2(img, out_img_file)
+
+        # Skipping the mask conversion if npy file does not exist
+        if not npy_file.exists():
+            print(f"Mask file '{npy_file}' does not exist. Skipping.")
+            continue
+
+        # Generate mask image from npy file and save it as TIFF
+        if not out_mask_file.exists() or overwrite:
+            mask = np.load(npy_file)
+            mask_img = Image.fromarray(mask.astype(np.int32, copy=False))
+            mask_img.save(out_mask_file, format="TIFF", compression="tiff_lzw")
+    print('')
+    return output_dir
+
+#%% Applying SAM2IGLevel1 to a folder with multiple folders. 
+def SAM2IGLevel2(source_dir,output_dir,model_id='SAM3',overwrite=True,
+                 seg_savefolder='segments_SAM3',npy_key='large_to_small_rock_instances.npy',
+                 pext=['.jpg','.jpeg','.png','.tiff','.tif'],skips=['large_to_small']):
+    
+    print('Source directory:', source_dir)
+    print('Output directory:', output_dir)
+    folders = [f for f in Path(source_dir).iterdir() if f.is_dir()]
+    for folder in folders:
+        output_dir_l1 = Path(output_dir) /  folder.name
+        SAM2IGLevel1(folder, output_dir_l1, model_id=model_id, seg_savefolder=seg_savefolder,
+                     npy_key=npy_key, overwrite=overwrite, pext=pext, skips=skips)
+        
+#%%
+
+
