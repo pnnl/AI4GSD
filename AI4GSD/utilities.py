@@ -214,7 +214,7 @@ class parameters:
         'CircularityPercentError':5,
         'MinimumGrainNumber':100,
         'MinimumDroneHeight':1.5,                                              # Unit m.
-        'Usage':3,                                                             # Data usage: 0 train, 1 val, 2 test, 3 predict.
+        'Usage':None,                                                          # Data usage: 0 train, 1 val, 2 test, 3 predict.
         'SiteID': 'N/A',
         'Author': 'YC',
         'ZeroReplacedBy':'Z',
@@ -588,7 +588,7 @@ def metadataLevel1(PP):
             usage = 1
         elif d.startswith('test'):
             usage = 2
-        
+            
     # Define output scale file name and check if it exists.
     if scflag == '':
         snamexls=DirectoryL1+os.sep+SCNameStem+'_'+one_dir+ '.' + ext
@@ -759,7 +759,7 @@ def metadataLevel1(PP):
                             uxa = fct[0][(fct[0][:,0]>=dtt01[0]) & (fct[0][:,0]<=dtt01[1]),idx]
                             uya = fct[0][(fct[0][:,0]>=dtt01[0]) & (fct[0][:,0]<=dtt01[1]),idy]
                             uxya = np.sqrt(uxa **2 + uya **2)                  
-                            uxy = np.mean(uxya)                                # Average horizontal speed.                    
+                            uxy = np.mean(uxya) if uxya.size else zmax         # Average horizontal speed.                    
                             
                 # Get video index.
                 vidx = v_sites[j]
