@@ -74,20 +74,6 @@ Install the Python packages:
 python -m pip install natsort pyproj PyExifTool piexif imutils shapely psutil gdown
 ```
 
-**PyExifTool is a Python wrapper; the ExifTool executable must also be available.** Installing FFmpeg and ExifTool separately provides system executables for video processing and metadata extraction.
-
-```bash
-sudo apt update
-sudo apt install -y ffmpeg libimage-exiftool-perl libgl1 libglib2.0-0
-```
-
-Check the executables:
-
-```bash
-ffmpeg -version
-exiftool -ver
-```
-
 ## Step 6 · Install PyTorch
 
 Choose **one** option based on your hardware. If you are unsure, use **Option A: CPU**.
