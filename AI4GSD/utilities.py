@@ -21,7 +21,7 @@
 
 #%% Required package.
 import os, copy, time, platform, glob, fnmatch, cv2, piexif, shutil, requests,\
-    logging,  math, json
+    logging,  math, json, imagesize
 from datetime import datetime, timedelta
 import pandas as pd
 import numpy as np
@@ -3663,6 +3663,54 @@ def SAM2IGLevel2(source_dir,output_dir,model_id='SAM3',overwrite=True,
         SAM2IGLevel1(folder, output_dir_l1, model_id=model_id, seg_savefolder=seg_savefolder,
                      npy_key=npy_key, overwrite=overwrite, pext=pext, skips=skips)
         
+#%% Ajusting SAM3 mask to the same dimensions of raw image.
+def maskCorrectionLevel1(source_dir,model_id='SAM3', skips= [],
+                 seg_savefolder='segments_SAM3',
+                 pext=['.jpg','.jpeg','.png','.tiff','.tif']):
+    
+    source_dir = Path(source_dir)
+    print('Processing folder: ', source_dir.name)
+    seg_savedir = source_dir / seg_savefolder
+    
+    # Check if source and output folders exist
+    if not source_dir.exists():
+        raise FileNotFoundError(f"Source folder '{source_dir}' does not exist.")
+
+    # Make sure mkdir seg_savedir works even if outputdir does not exist
+    if not seg_savedir.exists(): seg_savedir.mkdir(parents=True,exist_ok=True)
+
+    # GEt list of .npy files in the sourcedir using pathlib, sort file name with natsort
+    images = {p.stem: p for p in source_dir.iterdir()
+              if p.is_file() and p.suffix.lower() in pext
+              and not any(skip.lower() in p.name.lower() for skip in skips)}
+    images = natsorted(images.values())
+    
+    for img in images:
+        mask_file = seg_savedir / f"{img.stem}_{model_id}_pred.tif"
+        if not img.is_file(): print(f'Image: {img.name}'); continue
+
+        w0, h0 = imagesize.get(img)
+        if mask_file.is_file(): 
+            w1, h1 = imagesize.get(mask_file)
+            if w0 != w1 or h0 != h1:
+                print(f'Image: {img.name}, resizing from ({w1}, {h1}) to ({w0}, {h0})')
+                with Image.open(mask_file) as m:
+                     m_resized = m.resize((w0, h0), resample=Image.Resampling.NEAREST)
+                     m_resized.save(mask_file)
+            else:
+                print(f'Image: {img.name}')        
+    print('')
+
+#%% Applying SAM2IGLevel1 to a folder with multiple folders. 
+def maskCorrectionLevel2(source_dir,model_id='SAM3', skips = [],
+                 seg_savefolder='segments_SAM3',
+                 pext=['.jpg','.jpeg','.png','.tiff','.tif']):
+    
+    print('Source directory:', source_dir)
+    folders = [f for f in Path(source_dir).iterdir() if f.is_dir()]
+    for folder in folders:
+        source_dir_l1 = Path(source_dir) /  folder.name
+        maskCorrectionLevel1(source_dir_l1, model_id=model_id, pext = pext,
+                             seg_savefolder=seg_savefolder, skips=skips)
+        
 #%%
-
-
