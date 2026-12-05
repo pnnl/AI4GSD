@@ -64,7 +64,7 @@ python -m pip install numpy==2.2.6 pandas==2.3.1 matplotlib==3.10.6
 Install the Python packages:
 
 ```bash
-python -m pip install natsort pyproj PyExifTool piexif imutils shapely psutil gdown
+python -m pip install natsort pyproj PyExifTool piexif imutils shapely psutil gdown imagesize
 ```
 
 **PyExifTool is a Python wrapper; the ExifTool executable must also be available.** Installing FFmpeg and ExifTool separately provides system executables for video processing and metadata extraction.
