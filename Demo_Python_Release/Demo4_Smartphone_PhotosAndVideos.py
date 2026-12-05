@@ -13,7 +13,7 @@ if __name__ == "__main__":
     PhotoDir = str(WorkDir / 'Demo_Data' / foldername)                         # AI4GSD use string path.
     
     #%% (1) Extracting or copying your videos/photos to desired folder.
-    AI4GSD.getPhotos(PhotoDir,nframe=150, overwrite=False)                     # Use once.
+    AI4GSD.getPhotos(PhotoDir,nframe=200, overwrite=False)                     # Use once.
     
     #%% (2) Obtaining scales from AI for validation purpuse.
     PP = AI4GSD.parameters()
