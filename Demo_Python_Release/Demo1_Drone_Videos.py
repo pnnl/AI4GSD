@@ -14,7 +14,7 @@ if __name__ == "__main__":
     
     #%% (1*) Download video file it not already downloaed.
     videoname = "DJI_0113.MOV"
-    drive_id = "1lKqpHzH5oo1CE3IY-C3au2JKrfx4QaBg"
+    drive_id = "1zHlDvk2E28yuh6R38AwFtXlKqmLeOw1c"
     video = Path(PhotoDir) / "videos" / videoname
     if not video.exists(): 
         gdown.download(id=drive_id,output=str(video),quiet=False,)
